@@ -1,13 +1,11 @@
 #ifndef MINKINDR_CONVERSIONS_KINDR_TF_H
 #define MINKINDR_CONVERSIONS_KINDR_TF_H
-
-#include <kindr/minimal/quat-transformation.h>
-#include <tf/transform_datatypes.h>
 #include <Eigen/Core>
 #include <Eigen/Geometry>
-
 #include <glog/logging.h>
-#include <tf_conversions/tf_eigen.h>
+#include <kindr/minimal/quat-transformation.h>
+#include <tf2_eigen/tf2_eigen.hpp>
+#include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 
 namespace tf {
 
@@ -15,52 +13,53 @@ namespace tf {
 template <typename Scalar>
 void quaternionKindrToTF(
     const kindr::minimal::RotationQuaternionTemplate<Scalar>& kindr,
-    tf::Quaternion* tf_type) {
+    tf2::Quaternion* tf_type) {
   CHECK_NOTNULL(tf_type);
   quaternionEigenToTF(kindr.toImplementation(), *tf_type);
 }
 
 template <typename Scalar>
 void quaternionTFToKindr(
-    const tf::Quaternion& tf_type,
+    const tf2::Quaternion& tf_type,
     kindr::minimal::RotationQuaternionTemplate<Scalar>* kindr) {
   CHECK_NOTNULL(kindr);
-  Eigen::Quaternion<Scalar> quat;
-  quaternionTFToEigen(tf_type, quat);
+  Eigen::Quaternion<Scalar> quat(
+      tf_type.w(),  // 注意：Eigen 构造函数参数顺序是 (w, x, y, z)
+      tf_type.x(), tf_type.y(), tf_type.z());
   *kindr = kindr::minimal::RotationQuaternionTemplate<Scalar>(quat);
 }
 // Also the Eigen implementation version of this.
 template <typename Scalar>
-void quaternionKindrToTF(const Eigen::Quaternion<Scalar>& kindr,
-                         tf::Quaternion* tf_type) {
+void quaternionKindrToTF(
+    const Eigen::Quaternion<Scalar>& kindr, tf2::Quaternion* tf_type) {
   CHECK_NOTNULL(tf_type);
   quaternionEigenToTF(kindr, *tf_type);
 }
 
 template <typename Scalar>
-void quaternionTFToKindr(const tf::Quaternion& tf_type,
-                         Eigen::Quaternion<Scalar>* kindr) {
-
+void quaternionTFToKindr(
+    const tf2::Quaternion& tf_type, Eigen::Quaternion<Scalar>* kindr) {
   CHECK_NOTNULL(kindr);
-  Eigen::Quaterniond kindr_double;
-  quaternionTFToEigen(tf_type, kindr_double);
+  Eigen::Quaterniond kindr_double(
+      tf_type.w(),  // 注意：Eigen 构造函数参数顺序是 (w, x, y, z)
+      tf_type.x(), tf_type.y(), tf_type.z());
   *kindr = kindr_double.cast<Scalar>();
 }
 
 // A wrapper for the relevant functions in eigen_conversions.
 template <typename Scalar>
-void vectorKindrToTF(const Eigen::Matrix<Scalar, 3, 1>& kindr,
-                     tf::Vector3* tf_type) {
+void vectorKindrToTF(
+    const Eigen::Matrix<Scalar, 3, 1>& kindr, tf2::Vector3* tf_type) {
   CHECK_NOTNULL(tf_type);
   vectorEigenToTF(kindr, *tf_type);
 }
 
 template <typename Scalar>
-void vectorTFToKindr(const tf::Vector3& tf_type,
-                     Eigen::Matrix<Scalar, 3, 1>* kindr) {
+void vectorTFToKindr(
+    const tf2::Vector3& tf_type, Eigen::Matrix<Scalar, 3, 1>* kindr) {
   CHECK_NOTNULL(kindr);
   Eigen::Matrix<double, 3, 1> kindr_double;
-  vectorTFToEigen(tf_type, kindr_double);
+  kindr_double << tf_type.x(), tf_type.y(), tf_type.z();
   *kindr = kindr_double.cast<Scalar>();
 }
 
@@ -68,10 +67,10 @@ void vectorTFToKindr(const tf::Vector3& tf_type,
 template <typename Scalar>
 void transformKindrToTF(
     const kindr::minimal::QuatTransformationTemplate<Scalar>& kindr,
-    tf::Transform* tf_type) {
+    tf2::Transform* tf_type) {
   CHECK_NOTNULL(tf_type);
-  tf::Vector3 origin;
-  tf::Quaternion rotation;
+  tf2::Vector3 origin;
+  tf2::Quaternion rotation;
   vectorKindrToTF(kindr.getPosition(), &origin);
   quaternionKindrToTF(kindr.getRotation(), &rotation);
   tf_type->setOrigin(origin);
@@ -80,7 +79,7 @@ void transformKindrToTF(
 
 template <typename Scalar>
 void transformTFToKindr(
-    const tf::Transform& tf_type,
+    const tf2::Transform& tf_type,
     kindr::minimal::QuatTransformationTemplate<Scalar>* kindr) {
   CHECK_NOTNULL(kindr);
   Eigen::Matrix<Scalar, 3, 1> position;
@@ -102,12 +101,12 @@ void transformTFToKindr(
 template <typename Scalar>
 void poseKindrToTF(
     const kindr::minimal::QuatTransformationTemplate<Scalar>& kindr,
-    tf::Pose* tf_type) {
+    tf2::Transform* tf_type) {
   transformKindrToTF(kindr, tf_type);
 }
 
 template <typename Scalar>
-void poseTFToKindr(const tf::Pose& tf_type,
+void poseTFToKindr(const tf2::Transform& tf_type,
                    kindr::minimal::QuatTransformationTemplate<Scalar>* kindr) {
   transformTFToKindr(tf_type, kindr);
 }
